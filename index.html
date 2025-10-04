@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Number</title>
+    <!-- Load Kantumruy Pro Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@700&display=swap" rel="stylesheet">
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a custom class to hide the cursor (caret) */
+        .no-caret {
+            caret-color: transparent; /* This is the key to hiding the cursor */
+            text-align: center;
+            letter-spacing: 1.8rem; /* Made wider for a massive look */
+        }
+        /* Style the digits and body to use the Khmer font */
+        #digit-input {
+            font-family: 'Kantumruy Pro', 'Inter', sans-serif;
+            font-weight: 900; /* Bolder font weight */
+        }
+        body {
+            /* Apply Kantumruy Pro globally for titles and text */
+            font-family: 'Kantumruy Pro', 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #000000; /* Changed to Black */
+            overflow: hidden; /* Prevent scrollbars when fireworks are outside viewport */
+        }
+
+        /* --- FIREWORK STYLES --- */
+        
+        /* Base firework particle style */
+        .firework-particle {
+            position: fixed; /* Use fixed to cover the entire viewport */
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            opacity: 0;
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.7);
+            /* The animation uses CSS variables set by JavaScript */
+            animation: explode-firework var(--duration) ease-out forwards;
+        }
+
+        /* Keyframe animation for the explosion effect */
+        @keyframes explode-firework {
+            0% { 
+                transform: translate(0, 0) scale(1); 
+                opacity: 1; 
+            }
+            100% { 
+                /* Moves the particle based on the --x and --y variables set in JS */
+                transform: translate(var(--x), var(--y)) scale(0.2); 
+                opacity: 0; 
+            }
+        }
+    </style>
+    <script>
+        // Set up the Tailwind configuration to use the Inter font (as fallback)
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kantumruy Pro', 'Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    
+    <!-- FIREWORKS CONTAINER (Full-screen, behind everything) -->
+    <div id="fireworks-container" class="fixed inset-0 pointer-events-none z-50"></div>
+
+    <div class="p-8 w-11/12 max-w-4xl bg-white rounded-xl shadow-2xl transition-all duration-300 relative z-10">
+        <!-- Main Title (Now dynamic, linked by ID) - Changed text color to BLACK -->
+        <h1 id="main-title" class="text-3xl font-bold text-gray-900 mb-2 text-center">លេខ​សំណាង​មាន​លេខ...</h1>
+        
+        <!-- UPDATED: English Subtitle with darker text color and ADDED ID for dynamic change -->
+        <p id="main-subtitle" class="text-lg text-gray-600 mb-8 text-center">
+            The Lucky Number is ...
+        </p>
+        
+        <!-- The Main Input Field (text-9xl and p-10 for maximum size) -->
+        <input 
+            type="text" 
+            id="digit-input" 
+            placeholder="* * * * *"
+            maxlength="5" 
+            autofocus 
+            class="no-caret w-full border-4 border-indigo-400 focus:border-indigo-600 rounded-lg p-10 
+                   text-9xl text-gray-900 placeholder-gray-300 transition-shadow 
+                   focus:outline-none focus:ring-4 focus:ring-indigo-200"
+            aria-label="Five digit code input"
+        />
+    </div>
+
+    <script>
+        const inputField = document.getElementById('digit-input');
+        const fireworksContainer = document.getElementById('fireworks-container');
+        const mainTitle = document.getElementById('main-title'); // Reference to the H1 title
+        const mainSubtitle = document.getElementById('main-subtitle'); // NEW: Reference to the Subtitle
+
+        // Khmer Messages for Title
+        const staticTitleKhmer = 'លេខ​សំណាង​មាន​លេខ...'; // The Lucky Number is ...
+        const successTitleKhmer = 'អបអរសាទរអ្នកដែលមានលេខសំណាង:'; // Congratulation the winner with lucky number:
+        
+        // English Subtitle Messages (NEW)
+        const staticSubtitleEnglish = 'THE LUCKY NUMBER IS ...';
+        const successSubtitleEnglish = 'CONGRATULATIONS THE WINNER! WITH LUCKY NUMBER:';
+
+        // State variable for the continuous firework loop
+        let fireworkIntervalId = null;
+
+        // Base Tailwind classes for input border (for easy reset)
+        const baseClasses = 'border-indigo-400 focus:border-indigo-600';
+        const successClasses = 'border-green-500 focus:border-green-500 focus:ring-green-200';
+        const particleColors = ['#F59E0B', '#EF4444', '#10B981', '#3B82F6', '#EC4899', '#A855F7'];
+
+        /**
+         * Creates and launches a single firework burst from specified coordinates.
+         * @param {number} x The x-coordinate (horizontal) for the burst origin.
+         * @param {number} y The y-coordinate (vertical) for the burst origin.
+         */
+        function launchFireworks(x, y) {
+            const centerX = x;
+            const centerY = y;
+            const numParticles = 30;
+
+            for (let i = 0; i < numParticles; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'firework-particle';
+                
+                // Random angle and distance for explosion effect
+                const angle = Math.random() * 2 * Math.PI;
+                const distance = Math.random() * 200 + 50; // 50px to 250px outward
+                
+                // Calculate the final translation distance
+                const endX = Math.cos(angle) * distance;
+                const endY = Math.sin(angle) * distance;
+                
+                const duration = Math.random() * 0.7 + 0.5; // 0.5s to 1.2s
+                const delay = Math.random() * 0.1; // Small random delay for staggered start
+
+                particle.style.cssText = `
+                    left: ${centerX}px;
+                    top: ${centerY}px;
+                    background-color: ${particleColors[Math.floor(Math.random() * particleColors.length)]};
+                    --x: ${endX}px;
+                    --y: ${endY}px;
+                    --duration: ${duration}s;
+                    animation-delay: ${delay}s;
+                `;
+                
+                fireworksContainer.appendChild(particle);
+
+                // Remove the particle after the animation completes
+                setTimeout(() => {
+                    if (particle.parentNode) {
+                        fireworksContainer.removeChild(particle);
+                    }
+                }, (duration + delay) * 1000 + 100); 
+            }
+        }
+        
+        /**
+         * Launches 10 staggered firework bursts in random positions.
+         */
+        function launchTenRandomBursts() {
+            const burstCount = 10;
+            const interval = 100; // milliseconds between bursts for a single set
+
+            for (let i = 0; i < burstCount; i++) {
+                // Calculate random position for the burst across the screen
+                const randomX = Math.random() * window.innerWidth;
+                // Restrict Y position to the top 80% of the screen for a better "firework" feel
+                const randomY = Math.random() * window.innerHeight * 0.8; 
+
+                // Launch each firework burst after a short, staggered delay
+                setTimeout(() => launchFireworks(randomX, randomY), i * interval);
+            }
+        }
+
+
+        // Function to handle all input and validation logic
+        function handleInput(e) {
+            let value = e.target.value;
+            
+            // 1. Filter: Remove any non-digit characters
+            value = value.replace(/[^0-9]/g, '');
+            
+            // 2. Limit: Ensure the length is not more than 5 characters
+            if (value.length > 5) {
+                value = value.slice(0, 5);
+            }
+
+            // Update the input field value
+            e.target.value = value;
+            
+            // Logic for triggering fireworks and updating the title/subtitle
+            if (value.length === 5) {
+                // Check if the continuous interval is NOT already running
+                if (fireworkIntervalId === null) {
+                    // 1. Launch a set immediately for instant celebration
+                    launchTenRandomBursts(); 
+                    // 2. Start the continuous loop, repeating the bursts every 1.5 seconds
+                    fireworkIntervalId = setInterval(launchTenRandomBursts, 1500); 
+                    
+                    // Update H1 title (Khmer)
+                    mainTitle.textContent = successTitleKhmer;
+                    // Update Subtitle (English)
+                    mainSubtitle.textContent = successSubtitleEnglish;
+                }
+
+                // Update input field to success style
+                inputField.classList.remove('focus:ring-indigo-200', ...baseClasses.split(' '));
+                inputField.classList.add('focus:ring-green-500', ...successClasses.split(' '));
+            } else {
+                // Stop the continuous firework loop if it's running
+                if (fireworkIntervalId !== null) {
+                    clearInterval(fireworkIntervalId);
+                    fireworkIntervalId = null;
+                    
+                    // Reset H1 title (Khmer)
+                    mainTitle.textContent = staticTitleKhmer;
+                    // Reset Subtitle (English)
+                    mainSubtitle.textContent = staticSubtitleEnglish;
+                }
+                
+                // Reset input field to default style
+                inputField.classList.remove('focus:ring-green-500', ...successClasses.split(' '));
+                inputField.classList.add('focus:ring-indigo-200', ...baseClasses.split(' '));
+            }
+
+            // Change placeholder when empty to show the dashes again
+            if (value.length === 0) {
+                e.target.placeholder = "- - - - -";
+            } else {
+                e.target.placeholder = "";
+            }
+        }
+        
+        // Function to force focus back onto the input field
+        function maintainFocus() {
+            // Using a timeout is crucial to re-focus *after* the browser handles the 'blur' event.
+            setTimeout(() => {
+                // Only attempt to focus if the document itself is focused
+                if (document.hasFocus()) {
+                    inputField.focus();
+                }
+            }, 10);
+        }
+
+        // Attach event listener for the 'input' event (handles typing and pasting)
+        inputField.addEventListener('input', handleInput);
+        
+        // Attach blur listener to force focus back
+        inputField.addEventListener('blur', maintainFocus);
+
+        // Initial setup for the placeholder, title, and subtitle
+        mainTitle.textContent = staticTitleKhmer; // Ensure title is set correctly on load
+        mainSubtitle.textContent = staticSubtitleEnglish; // Ensure subtitle is set correctly on load
+        handleInput({ target: inputField });
+        
+        // Explicit initial focus (redundant due to 'autofocus', but safe)
+        inputField.focus(); 
+
+    </script>
+</body>
+</html>
